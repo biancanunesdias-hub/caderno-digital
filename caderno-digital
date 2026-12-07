@@ -1,0 +1,432 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Caderno Digital — Tecnologia, Design & Cultura</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Tipografia Editorial: Fraunces (Serifada de exibição) + Plus Jakarta Sans (Interface e leitura) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Ícones Lucide -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Fraunces"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            paper: {
+              50: '#FAF8F5',
+              100: '#F3EFEA',
+              200: '#E6DFD5',
+              300: '#D2C7B8',
+              800: '#2A2622',
+              900: '#1B1815',
+            },
+            terracotta: {
+              500: '#C85A32',
+              600: '#B04A25',
+              700: '#8F391A',
+            },
+            petrol: {
+              600: '#1E5666',
+              700: '#16424F',
+              800: '#0F2F38',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Estilos base e suavização tipográfica */
+    body {
+      background-color: #FAF8F5;
+      color: #1B1815;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .editorial-title {
+      font-family: 'Fraunces', Georgia, serif;
+      font-variation-settings: "SOFT" 50, "WONK" 0;
+    }
+
+    /* Formatação rica para o corpo do artigo */
+    .article-prose p {
+      margin-bottom: 1.5rem;
+      line-height: 1.85;
+      font-size: 1.125rem;
+      color: #2A2622;
+    }
+
+    .article-prose h2 {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 1.65rem;
+      font-weight: 600;
+      color: #1B1815;
+      margin-top: 2.5rem;
+      margin-bottom: 1rem;
+      line-height: 1.3;
+    }
+
+    .article-prose blockquote {
+      border-left: 3px solid #C85A32;
+      padding-left: 1.25rem;
+      margin: 2rem 0;
+      font-family: 'Fraunces', Georgia, serif;
+      font-style: italic;
+      font-size: 1.25rem;
+      color: #4A433D;
+      background-color: #F3EFEA;
+      padding-top: 1rem;
+      padding-bottom: 1rem;
+      padding-right: 1rem;
+      border-radius: 0 0.75rem 0.75rem 0;
+    }
+
+    /* Animações suaves de transição entre visualizações */
+    .fade-in {
+      animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Ocultar barra de rolagem horizontal em filtros mobile mantendo scroll */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-terracotta-500 selection:text-white">
+
+  <!-- Barra de Notificação Flutuante (Toast) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Modal de Confirmação Personalizado (Substitui confirm/alert nativos) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-paper-900/60 backdrop-blur-sm p-4">
+    <div class="bg-paper-50 border border-paper-200 rounded-2xl max-w-md w-full p-6 shadow-2xl fade-in">
+      <div class="flex items-center gap-3 text-terracotta-600 mb-3">
+        <div class="p-2.5 bg-terracotta-500/10 rounded-xl">
+          <i data-lucide="trash-2" class="w-6 h-6"></i>
+        </div>
+        <h3 class="editorial-title text-xl font-bold text-paper-900">Excluir publicação?</h3>
+      </div>
+      <p class="text-stone-600 text-sm leading-relaxed mb-6">
+        Esta ação removerá o artigo permanentemente do banco de dados do blog. Não será possível desfazer.
+      </p>
+      <div class="flex items-center justify-end gap-3">
+        <button id="cancel-delete-btn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-stone-700 hover:bg-paper-200/70 transition-colors">
+          Cancelar
+        </button>
+        <button id="confirm-delete-btn" type="button" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-terracotta-600 text-white hover:bg-terracotta-700 shadow-sm transition-colors">
+          Sim, excluir artigo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cabeçalho Editorial -->
+  <header class="sticky top-0 z-40 bg-paper-50/90 backdrop-blur-md border-b border-paper-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-20">
+        <!-- Marca / Identidade -->
+        <button onclick="navigateTo('home')" class="flex items-center gap-3 text-left group focus:outline-none">
+          <div class="w-10 h-10 rounded-xl bg-petrol-700 text-paper-50 flex items-center justify-center shadow-sm group-hover:bg-terracotta-600 transition-colors duration-300">
+            <i data-lucide="feather" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <span class="editorial-title text-xl sm:text-2xl font-bold tracking-tight text-paper-900 block leading-none">
+              Caderno Digital
+            </span>
+            <span class="text-[11px] uppercase tracking-widest text-stone-500 font-semibold mt-1 block">
+              Tecnologia &bull; Design &bull; Cultura
+            </span>
+          </div>
+        </button>
+
+        <!-- Menu de Navegação Principal -->
+        <nav class="flex items-center gap-2 sm:gap-4">
+          <button id="nav-home" onclick="navigateTo('home')" class="px-3.5 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 bg-paper-200/80 text-paper-900">
+            <i data-lucide="book-open" class="w-4 h-4"></i>
+            <span>Início</span>
+          </button>
+
+          <button id="nav-categories" onclick="scrollToCategories()" class="hidden md:flex px-3.5 py-2 rounded-xl text-sm font-semibold text-stone-600 hover:text-paper-900 hover:bg-paper-100 transition-all items-center gap-2">
+            <i data-lucide="layers" class="w-4 h-4"></i>
+            <span>Categorias</span>
+          </button>
+
+          <button id="nav-create" onclick="navigateTo('create')" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-terracotta-600 text-white hover:bg-terracotta-700 shadow-sm hover:shadow transition-all flex items-center gap-2">
+            <i data-lucide="pen-line" class="w-4 h-4"></i>
+            <span>Nova Publicação</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal Dinâmico -->
+  <main class="flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+
+    <!-- Estado de Carregamento Inicial -->
+    <div id="loading-state" class="py-24 flex flex-col items-center justify-center text-center">
+      <div class="w-12 h-12 border-4 border-paper-200 border-t-terracotta-600 rounded-full animate-spin mb-4"></div>
+      <p class="editorial-title text-lg text-paper-800">Organizando a edição de hoje...</p>
+      <p class="text-sm text-stone-500 mt-1">Sincronizando artigos com o banco de dados</p>
+    </div>
+
+    <!-- =====================================================================
+         VIEW 1: PÁGINA INICIAL (DESTAQUE + FILTROS + GRADE DE ARTIGOS)
+    ====================================================================== -->
+    <section id="view-home" class="hidden fade-in">
+      <!-- Cabeçalho de Apresentação Editorial -->
+      <div class="border-b border-paper-200 pb-8 mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div class="max-w-2xl">
+          <p class="text-xs font-bold uppercase tracking-widest text-terracotta-600 mb-2">
+            Edição Contínua &bull; Ensaios & Tutoriais
+          </p>
+          <h1 class="editorial-title text-3xl sm:text-5xl font-bold text-paper-900 leading-tight">
+            Reflexões sobre interfaces, código e a cultura digital contemporânea.
+          </h1>
+        </div>
+        <div class="flex items-center gap-2 text-xs font-medium text-stone-500 bg-paper-100 px-3.5 py-2 rounded-xl border border-paper-200 self-start md:self-end">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span id="articles-count-label">Carregando acervo...</span>
+        </div>
+      </div>
+
+      <!-- Artigo em Destaque (Hero Post) -->
+      <div id="featured-article-container" class="mb-14"></div>
+
+      <!-- Barra de Categorias / Filtros e Busca -->
+      <div id="categories-bar" class="scroll-mt-24 flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 mb-8 border-b border-paper-200">
+        <div id="category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
+          <!-- Pílulas de categoria inseridas via JS -->
+        </div>
+
+        <div class="relative w-full sm:w-64">
+          <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input
+            type="text"
+            id="search-input"
+            placeholder="Buscar artigos..."
+            class="w-full pl-10 pr-4 py-2 bg-white border border-paper-200 rounded-xl text-sm text-paper-900 placeholder-stone-400 focus:outline-none focus:border-petrol-600 focus:ring-2 focus:ring-petrol-600/15 transition-all"
+          />
+        </div>
+      </div>
+
+      <!-- Grade de Artigos Publicados -->
+      <div id="articles-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <!-- Cards inseridos via JS -->
+      </div>
+
+      <!-- Estado Vazio (quando filtro não retorna resultados) -->
+      <div id="empty-filter-state" class="hidden py-16 text-center bg-paper-100/70 rounded-3xl border border-paper-200 px-6">
+        <div class="w-12 h-12 rounded-2xl bg-paper-200 text-stone-600 flex items-center justify-center mx-auto mb-4">
+          <i data-lucide="file-search" class="w-6 h-6"></i>
+        </div>
+        <h3 class="editorial-title text-xl font-bold text-paper-900 mb-2">Nenhum artigo encontrado</h3>
+        <p class="text-stone-600 text-sm max-w-md mx-auto mb-6">
+          Não encontramos publicações nesta categoria ou com os termos pesquisados. Experimente limpar os filtros ou escrever um novo artigo.
+        </p>
+        <button onclick="resetFilters()" class="px-5 py-2.5 rounded-xl bg-petrol-700 text-white text-sm font-semibold hover:bg-petrol-800 transition-colors">
+          Mostrar todos os artigos
+        </button>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         VIEW 2: LEITURA DE ARTIGO COMPLETO
+    ====================================================================== -->
+    <article id="view-article" class="hidden fade-in max-w-3xl mx-auto">
+      <!-- Barra Superior de Navegação e Ações do Artigo -->
+      <div class="flex items-center justify-between gap-4 mb-8 pb-4 border-b border-paper-200">
+        <button onclick="navigateTo('home')" class="inline-flex items-center gap-2 text-sm font-semibold text-stone-700 hover:text-terracotta-600 transition-colors py-2 px-3 -ml-3 rounded-xl hover:bg-paper-100">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Voltar para o início</span>
+        </button>
+
+        <button id="delete-article-btn" type="button" class="inline-flex items-center gap-2 text-xs font-semibold text-stone-500 hover:text-terracotta-600 hover:bg-terracotta-500/10 px-3.5 py-2 rounded-xl transition-colors">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+          <span>Excluir artigo</span>
+        </button>
+      </div>
+
+      <!-- Cabeçalho do Post -->
+      <header class="mb-8">
+        <div class="flex flex-wrap items-center gap-3 mb-4">
+          <span id="detail-category" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-petrol-700 text-white">
+            Categoria
+          </span>
+          <span id="detail-reading-time" class="text-xs font-semibold text-stone-500 flex items-center gap-1.5">
+            <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+            <span>5 min de leitura</span>
+          </span>
+        </div>
+
+        <h1 id="detail-title" class="editorial-title text-3xl sm:text-5xl font-bold text-paper-900 leading-tight mb-4">
+          Título do Artigo
+        </h1>
+
+        <p id="detail-subtitle" class="text-lg sm:text-xl text-stone-600 leading-relaxed mb-6">
+          Subtítulo ou resumo introdutório do artigo.
+        </p>
+
+        <!-- Metadados do Autor e Data -->
+        <div class="flex items-center gap-3.5 pt-4 border-t border-paper-200">
+          <div id="detail-author-avatar" class="w-11 h-11 rounded-full bg-terracotta-600 text-white font-bold flex items-center justify-center text-sm shadow-sm">
+            CD
+          </div>
+          <div>
+            <p id="detail-author" class="text-sm font-bold text-paper-900">Nome do Autor</p>
+            <p id="detail-date" class="text-xs text-stone-500">Data de publicação</p>
+          </div>
+        </div>
+      </header>
+
+      <!-- Imagem de Capa em Destaque -->
+      <figure class="mb-10 rounded-3xl overflow-hidden bg-paper-200 border border-paper-200 shadow-sm">
+        <img
+          id="detail-image"
+          src=""
+          alt="Capa do artigo"
+          class="w-full max-h-[460px] object-cover"
+        />
+      </figure>
+
+      <!-- Corpo do Texto Formatado -->
+      <div id="detail-content" class="article-prose">
+        <!-- Parágrafos e subtítulos inseridos via JS -->
+      </div>
+
+      <!-- Rodapé do Artigo -->
+      <div class="mt-14 pt-8 border-t border-paper-200 flex flex-col sm:flex-row items-center justify-between gap-4 bg-paper-100/80 p-6 rounded-2xl">
+        <div>
+          <p class="editorial-title text-lg font-bold text-paper-900">Gostou desta leitura?</p>
+          <p class="text-sm text-stone-600">Explore outras publicações ou contribua com um novo texto.</p>
+        </div>
+        <div class="flex items-center gap-3 w-full sm:w-auto">
+          <button onclick="navigateTo('home')" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl border border-paper-300 bg-white text-sm font-semibold text-paper-900 hover:bg-paper-100 transition-colors">
+            Mais artigos
+          </button>
+          <button onclick="navigateTo('create')" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-terracotta-600 text-white text-sm font-semibold hover:bg-terracotta-700 transition-colors">
+            Escrever artigo
+          </button>
+        </div>
+      </div>
+    </article>
+
+    <!-- =====================================================================
+         VIEW 3: ÁREA DE CRIAÇÃO DE PUBLICAÇÕES (FORMULÁRIO)
+    ====================================================================== -->
+    <section id="view-create" class="hidden fade-in max-w-3xl mx-auto">
+      <div class="mb-8">
+        <button onclick="navigateTo('home')" class="inline-flex items-center gap-2 text-sm font-semibold text-stone-600 hover:text-paper-900 mb-4 transition-colors">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Cancelar e voltar</span>
+        </button>
+        <p class="text-xs font-bold uppercase tracking-widest text-terracotta-600 mb-1">
+          Estúdio Editorial
+        </p>
+        <h1 class="editorial-title text-3xl sm:text-4xl font-bold text-paper-900">
+          Nova Publicação
+        </h1>
+        <p class="text-stone-600 text-sm mt-2">
+          Escreva um artigo, tutorial ou ensaio. A publicação será salva na nuvem e exibida imediatamente na página inicial.
+        </p>
+      </div>
+
+      <form id="create-article-form" novalidate class="bg-white border border-paper-200 rounded-3xl p-6 sm:p-10 shadow-sm space-y-6">
+        <!-- Título -->
+        <div>
+          <label for="input-title" class="block text-sm font-bold text-paper-900 mb-2">
+            Título do Artigo <span class="text-terracotta-600">*</span>
+          </label>
+          <input
+            type="text"
+            id="input-title"
+            required
+            placeholder="Ex.: A estética do software artesanal na era da inteligência artificial"
+            class="w-full px-4 py-3 rounded-xl bg-paper-50 border border-paper-200 text-paper-900 font-medium placeholder-stone-400 focus:outline-none focus:bg-white focus:border-petrol-600 focus:ring-2 focus:ring-petrol-600/15 transition-all"
+          />
+          <p id="error-title" class="hidden text-xs text-terracotta-600 font-semibold mt-1.5">Por favor, informe um título com pelo menos 5 caracteres.</p>
+        </div>
+
+        <!-- Linha: Categoria + Autor -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <div>
+            <label for="input-category" class="block text-sm font-bold text-paper-900 mb-2">
+              Categoria <span class="text-terracotta-600">*</span>
+            </label>
+            <select
+              id="input-category"
+              required
+              class="w-full px-4 py-3 rounded-xl bg-paper-50 border border-paper-200 text-paper-900 font-medium focus:outline-none focus:bg-white focus:border-petrol-600 focus:ring-2 focus:ring-petrol-600/15 transition-all"
+            >
+              <option value="Tecnologia">Tecnologia</option>
+              <option value="Design & UI">Design & UI</option>
+              <option value="Cultura Digital">Cultura Digital</option>
+              <option value="Tutoriais">Tutoriais</option>
+              <option value="Produtividade">Produtividade</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="input-author" class="block text-sm font-bold text-paper-900 mb-2">
+              Autor(a) <span class="text-terracotta-600">*</span>
+            </label>
+            <input
+              type="text"
+              id="input-author"
+              required
+              placeholder="Seu nome ou pseudônimo"
+              class="w-full px-4 py-3 rounded-xl bg-paper-50 border border-paper-200 text-paper-900 font-medium placeholder-stone-400 focus:outline-none focus:bg-white focus:border-petrol-600 focus:ring-2 focus:ring-petrol-600/15 transition-all"
+            />
+            <p id="error-author" class="hidden text-xs text-terracotta-600 font-semibold mt-1.5">Informe o nome do autor da publicação.</p>
+          </div>
+        </div>
+
+        <!-- Imagem de Capa (URL + Galeria de Sugestões Rápidas + Preview) -->
+        <div>
+          <label for="input-image" class="block text-sm font-bold text-paper-900 mb-2">
+            Imagem de Capa (URL) <span class="text-terracotta-600">*</span>
+          </label>
+          <input
+            type="url"
+            id="input-image"
+            required
+            placeholder="https://images.unsplash.com/..."
+            class="w-full px-4 py-3 rounded-xl bg-paper-50 border border-paper-200 text-paper-900 text-sm placeholder-stone-400 focus:outline-none focus:bg-white focus:border-petrol-600 focus:ring-2 focus:ring-petrol-600/15 transition-all"
+          />
+          <p id="error-image" class="hidden text-xs text-terracotta-600 font-semibold mt-1.5">Insira uma URL de imagem válida ou escolha uma das opções abaixo.</p>
+
+          <!-- Opções pré-definidas clicáveis -->
+          <div class="mt-3">
+            <span class="text-xs font-semibold text-stone-500 block mb-2">Ou selecione uma capa editorial sugerida:</span>
+            <div class="g
